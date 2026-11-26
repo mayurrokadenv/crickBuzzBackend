@@ -7,5 +7,10 @@ public enum MatchPhase
     FirstHalf = 2,
     SecondHalf = 3,
     ExtraTime = 4,
-    PenaltyShootout = 5
+    PenaltyShootout = 5,
+
+    // Badminton / Pickleball
+    FirstSet = 6,
+    SecondSet = 7,
+    ThirdSet = 8
 }

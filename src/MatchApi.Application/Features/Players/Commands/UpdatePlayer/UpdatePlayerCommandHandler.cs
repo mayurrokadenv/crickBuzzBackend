@@ -1,4 +1,4 @@
-﻿using MatchApi.Application.Common.Interfaces;
+using MatchApi.Application.Common.Interfaces;
 using MatchApi.Domain.DTOs;
 using MatchApi.Domain.Entities;
 using MediatR;
@@ -22,6 +22,15 @@ namespace MatchApi.Application.Features.Players.Commands.UpdatePlayer
         {
             try
             {
+                if (await _repository.isPlayerExist(request.PlayerName, request.TeamId, cancellationToken, request.PlayerId))
+                {
+                    return new ResponseResult<bool>
+                    {
+                        Success = false,
+                        Message = "A player with this name already exists on this team."
+                    };
+                }
+
                 Player player = new Player
                 {
                     Id = request.PlayerId,

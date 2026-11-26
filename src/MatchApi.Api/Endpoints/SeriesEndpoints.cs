@@ -1,4 +1,4 @@
-﻿using MatchApi.Application.Features.SeriesManagement.Commands.CreateSeries;
+using MatchApi.Application.Features.SeriesManagement.Commands.CreateSeries;
 using MatchApi.Application.Features.SeriesManagement.Commands.DeleteSeries;
 using MatchApi.Application.Features.SeriesManagement.Queries.GetPointsTable;
 using MatchApi.Application.Features.SeriesManagement.Queries.GetSeries;
@@ -24,6 +24,12 @@ public static class SeriesEndpoints
             .WithName("GetSeries")
             .WithSummary("Gets all series")
             .Produces(StatusCodes.Status200OK);
+
+        group.MapGet("/{seriesId:guid}", async (Guid seriesId, ISender sender, CancellationToken cancellationToken) =>
+            Results.Ok(await sender.Send(new GetSeriesDetailsQuery(seriesId), cancellationToken)))
+            .WithName("GetSeriesDetails")
+            .Produces<SeriesDetailsDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("/{seriesId:guid}/points-table", GetPointsTable)
             .WithName("GetSeriesPointsTable")
@@ -52,7 +58,7 @@ public static class SeriesEndpoints
                 new CreateSeriesCommand(
                     request.Name,
                     request.SportId,
-                    request.TeamIds),
+                    request.TeamIds, request.StartDate, request.EndDate, request.Venue, request.Format),
                 cancellationToken);
 
             return Results.Ok(seriesId);
@@ -113,4 +119,8 @@ public static class SeriesEndpoints
 public record CreateSeriesRequest(
     string Name,
     Guid SportId,
-    List<Guid> TeamIds);
+    List<Guid> TeamIds,
+    DateOnly? StartDate = null,
+    DateOnly? EndDate = null,
+    string? Venue = null,
+    string? Format = null);

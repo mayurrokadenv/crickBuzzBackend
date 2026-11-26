@@ -18,6 +18,7 @@ public class CreateFixtureCommandValidator : AbstractValidator<CreateFixtureComm
 
         RuleFor(x => x.ScheduledAtUtc)
             .GreaterThan(DateTime.UtcNow)
-            .WithMessage("Scheduled date must be in the future.");
+            .WithMessage("Scheduled date must be in the future.")
+            .When(x => x.SeriesId is null || x.ScheduledAtUtc != default);
     }
 }

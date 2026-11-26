@@ -11,6 +11,7 @@ public class Team : BaseEntity
     public Sport Sport { get; set; } = null!;   
 
     public string ColorHex { get; set; } = string.Empty;
+    public string? Format { get; set; }
 
     public ICollection<Player> Players { get; set; } = new List<Player>();
 

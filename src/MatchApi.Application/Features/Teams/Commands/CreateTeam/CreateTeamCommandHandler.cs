@@ -1,5 +1,6 @@
-﻿using MatchApi.Application.Common.Interfaces;
+using MatchApi.Application.Common.Interfaces;
 using MatchApi.Domain.DTOs;
+using MatchApi.Domain.Common;
 using MediatR;
 using System.Net;
 using Team = MatchApi.Domain.Entities.Team;
@@ -33,6 +34,7 @@ public class CreateTeamCommandHandler : IRequestHandler<CreateTeamCommand, Respo
                 };
             }
             var team = Team.Create(request.Name, request.SportId, request.ColorHex);
+            team.Format = RacquetFormat.Validate(request.Format);
             await _teamRepository.AddAsync(team, cancellationToken);
             return new ResponseResult<string> { Success = true, Message = "Team Created Successfully"};
         }

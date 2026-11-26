@@ -28,12 +28,19 @@ public class PlayerRepository : IPlayerRepository
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<bool> isPlayerExist(string playerName, Guid teamId,CancellationToken cancellationToken)
+    public async Task<bool> isPlayerExist(string playerName, Guid teamId, CancellationToken cancellationToken, Guid? excludedPlayerId = null)
     {
-        var player = await _context.Players.FirstOrDefaultAsync(s => s.Name.ToLower() == playerName.ToLower() && s.TeamId == teamId, cancellationToken);
-        return player != null;
+        var names = await _context.Players
+            .Where(player => player.TeamId == teamId && player.Id != excludedPlayerId)
+            .Select(player => player.Name)
+            .ToListAsync(cancellationToken);
+        var normalizedName = NormalizeName(playerName);
+        return names.Any(name => string.Equals(NormalizeName(name), normalizedName, StringComparison.OrdinalIgnoreCase));
 
     }
+
+    private static string NormalizeName(string name) =>
+        string.Join(" ", name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     public async Task<List<Player>> GetPlayersByTeamIdAsync(
     Guid teamId,

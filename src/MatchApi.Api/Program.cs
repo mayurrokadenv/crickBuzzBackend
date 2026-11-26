@@ -67,6 +67,30 @@ const string ReactClientCorsPolicy = "ReactClient";
         JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                var (code, detail) = context.AuthenticateFailure switch
+                {
+                    SecurityTokenExpiredException => ("token_expired", "Your admin session expired. Sign in again."),
+                    null => ("token_required", "Sign in as an admin to perform this action."),
+                    _ => ("invalid_token", "Your admin session is invalid. Sign in again.")
+                };
+
+                context.Response.Headers.WWWAuthenticate = context.AuthenticateFailure is null
+                    ? "Bearer"
+                    : "Bearer error=\"invalid_token\"";
+                await Results.Problem(
+                    statusCode: StatusCodes.Status401Unauthorized,
+                    title: "Authentication required",
+                    detail: detail,
+                    extensions: new Dictionary<string, object?> { ["code"] = code }
+                ).ExecuteAsync(context.HttpContext);
+            }
+        };
+
         options.TokenValidationParameters =
             new TokenValidationParameters
             {
@@ -160,6 +184,7 @@ app.MapCommentaryEndpoints();
 app.MapSportsEndpoints();
 app.MapCurrentMatchesEndpoints();
 app.MapLiveCommentaryEndpoints();
+app.MapRacquetMatchEndpoints();
 
 //app.MapGet("/test-cricbuzz", async () =>
 //{

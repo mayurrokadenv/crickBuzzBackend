@@ -1,4 +1,4 @@
-﻿using MatchApi.Application.Features.Sport.Queries.GetSports;
+using MatchApi.Application.Features.Sport.Queries.GetSports;
 using MatchApi.Domain.DTOs;
 
 namespace MatchApi.Application.Features.Teams.Queries.GetTeams
@@ -10,6 +10,7 @@ namespace MatchApi.Application.Features.Teams.Queries.GetTeams
         public string TeamName { get; set; } = string.Empty;
 
         public Guid SportId { get; set; }
+        public string? Format { get; set; }
 
         public string Color { get; set; } = string.Empty;
         public GetSportResponse Sport { get; set; } = null!;

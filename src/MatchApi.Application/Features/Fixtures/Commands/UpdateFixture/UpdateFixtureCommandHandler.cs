@@ -1,7 +1,10 @@
 using MatchApi.Application.Common.Interfaces;
 using MatchApi.Application.Features.Fixtures.Common;
 using MatchApi.Domain.DTOs;
+using RallyScoringRules = MatchApi.Domain.Common.RallyScoringRules;
 using MediatR;
+using MatchApi.Domain.Enums;
+using MatchApi.Application.Features.SeriesManagement;
 
 namespace MatchApi.Application.Features.Fixtures.Commands.UpdateFixture;
 
@@ -9,6 +12,7 @@ public class UpdateFixtureCommandHandler
     : IRequestHandler<UpdateFixtureCommand, FixtureDto>
 {
     private readonly IFixtureRepository _fixtureRepository;
+    private readonly ISeriesRepository _seriesRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IScorecardRepository _scorecardRepository;
     private readonly IFixtureBroadcaster _fixtureBroadcaster;
@@ -16,10 +20,12 @@ public class UpdateFixtureCommandHandler
     public UpdateFixtureCommandHandler(
         IFixtureRepository fixtureRepository,
         IUnitOfWork unitOfWork,
+        ISeriesRepository seriesRepository,
         IScorecardRepository scorecardRepository, IFixtureBroadcaster fixtureBroadcaster)
     {
         _fixtureRepository = fixtureRepository;
         _unitOfWork = unitOfWork;
+        _seriesRepository = seriesRepository;
         _scorecardRepository = scorecardRepository;
         _fixtureBroadcaster = fixtureBroadcaster;
     }
@@ -34,19 +40,34 @@ public class UpdateFixtureCommandHandler
             cancellationToken)
             ?? throw new InvalidOperationException("Fixture not found.");
 
+        var isSetSport = RallyScoringRules.ForSport(fixture.Sport?.Name) is not null;
+        if (isSetSport && fixture.BracketRound is not null && (request.Status is not null || request.Phase is not null || request.WinningTeamId is not null))
+            throw new InvalidOperationException("Update bracket fixture status and phase through the racquet match API.");
+
         // 2. Update Status
         if (request.Status is not null)
         {
-            if (fixture.Sport?.Name.Equals(
-                    "Cricket",
-                    StringComparison.OrdinalIgnoreCase) == true
-                && request.BattingTeamId is null)
+            // Batting team is required for every sport except Badminton and Pickleball (played in sets).
+            if (!isSetSport && request.BattingTeamId is null &&
+                (fixture.BracketRound is null || fixture.Sport?.Name == "Cricket"))
             {
                 throw new InvalidOperationException(
                     "Please select a batting team.");
             }
 
-            fixture.UpdateStatus(request.Status.Value,request.BattingTeamId,request.WinningTeamId);
+            var winner = request.WinningTeamId;
+            if (fixture.BracketRound is not null && request.Status == MatchStatus.Completed)
+            {
+                if (fixture.Status == MatchStatus.Completed && winner is not null && winner != fixture.WinningTeamId)
+                    throw new InvalidOperationException("A completed bracket result is final.");
+                winner ??= fixture.WinningTeamId ?? (fixture.HomeScore.Runs.CompareTo(fixture.AwayScore.Runs) switch
+                {
+                    > 0 => fixture.HomeTeamId,
+                    < 0 => fixture.AwayTeamId,
+                    _ => null
+                });
+            }
+            fixture.UpdateStatus(request.Status.Value, request.BattingTeamId, winner);
         }
 
         // 3. Update Phase
@@ -54,6 +75,9 @@ public class UpdateFixtureCommandHandler
         {
             fixture.SetPhase(request.Phase.Value);
         }
+
+        if (request.Status == MatchStatus.Completed)
+            await SeriesBracket.AdvanceAsync(fixture, _seriesRepository, _fixtureRepository, cancellationToken);
 
         // 4. Save Fixture changes
         await _unitOfWork.SaveChangesAsync(
