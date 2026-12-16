@@ -1,6 +1,7 @@
-﻿using MatchApi.Application.Common.Interfaces;
+using MatchApi.Application.Common.Interfaces;
 using MatchApi.Domain.DTOs;
 using MatchApi.Domain.Entities;
+using MatchApi.Domain.Common;
 using MediatR;
 using System.Net;
 
@@ -27,7 +28,8 @@ namespace MatchApi.Application.Features.Teams.Commands.UpdateTeam
                     Id = request.Id,
                     Name = request.Name,
                     SportId = request.SportId,
-                    ColorHex = request.ColorHex
+                    ColorHex = request.ColorHex,
+                    Format = RacquetFormat.Validate(request.Format)
                 };
                 await _repository.UpdateTeamAsync(updatedTeam, cancellationToken);
 

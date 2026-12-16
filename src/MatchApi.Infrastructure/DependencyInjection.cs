@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IJwtProvider, JwtProvider>();
         services.AddScoped<IScorecardRepository, ScorecardRepository>();
         services.AddScoped<ISeriesRepository, SeriesRepository>();
+        services.AddScoped<IRacquetMatchRepository, RacquetMatchRepository>();
 
         services.AddHttpClient<ICricApiService, CricApiService>(client =>
         {

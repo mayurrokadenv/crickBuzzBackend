@@ -1,3 +1,4 @@
+using MatchApi.Domain.Common;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,6 +26,17 @@ public class GlobalExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
+        // The browser cancelled the request (page refresh, navigation, newer poll). Nobody is
+        // waiting for the response, so this is not an error: don't log it and don't reply.
+        if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogInformation(
+                "Request cancelled by the client on {Method} {Path}",
+                httpContext.Request.Method,
+                httpContext.Request.Path);
+            return true;
+        }
+
         var (statusCode, title) = MapException(exception);
 
         _logger.LogError(
@@ -52,6 +64,7 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     private static (int StatusCode, string Title) MapException(Exception exception) => exception switch
     {
+        ConflictException => (StatusCodes.Status409Conflict, "Conflict"),
         InvalidOperationException => (StatusCodes.Status400BadRequest, "Bad Request"),
         UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
         KeyNotFoundException => (StatusCodes.Status404NotFound, "Not Found"),

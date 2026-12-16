@@ -59,6 +59,7 @@ public class TeamRepository : ITeamRepository
         teamToUpdate.Name = request.Name;
         teamToUpdate.SportId = request.SportId;
         teamToUpdate.ColorHex = request.ColorHex;
+        teamToUpdate.Format = request.Format ?? teamToUpdate.Format;
 
         await _context.SaveChangesAsync(cancellationToken);
     }

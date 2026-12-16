@@ -25,6 +25,7 @@ public class Fixture : BaseEntity
 
     public string? TotalOvers { get; set; }
     public Guid? SeriesId { get; set; }
+    public int? BracketRound { get; set; }
     public Series? Series { get; set; }
     public Guid? BattingTeamId { get; private set; }
     public Guid? WinningTeamId { get; private set; }
@@ -32,7 +33,7 @@ public class Fixture : BaseEntity
        = new List<Scorecard>();
     public ICollection<CommentaryEntry> CommentaryEntries { get; set; } = new List<CommentaryEntry>();
 
-    public static Fixture Create(Team homeTeam, Team awayTeam, DateTime scheduledAtUtc, string totalOvers,Guid? seriesId)
+    public static Fixture Create(Team homeTeam, Team awayTeam, DateTime scheduledAtUtc, string? totalOvers,Guid? seriesId)
     {
         if (homeTeam.Id == awayTeam.Id)
             throw new InvalidOperationException("A team cannot play against itself.");
@@ -181,14 +182,28 @@ public class Fixture : BaseEntity
         var isCricket = Sport.Name == Enums.Sport.Cricket.ToString();
         var isCricketPhase = phase is MatchPhase.FirstInnings or MatchPhase.SecondInnings;
 
+        // Badminton and Pickleball (sports that have rally scoring rules) are played in sets.
+        var isSetSport = RallyScoringRules.ForSport(Sport.Name) is not null;
+        var isSetPhase = phase is MatchPhase.FirstSet or MatchPhase.SecondSet or MatchPhase.ThirdSet;
+
         if (isCricket && !isCricketPhase)
         {
             throw new InvalidOperationException("Only First Innings or Second Innings are valid phases for a cricket fixture.");
         }
 
+        if (isSetSport && !isSetPhase)
+        {
+            throw new InvalidOperationException($"Only Set 1, Set 2 or Set 3 are valid phases for a {Sport.Name} fixture.");
+        }
+
         if (!isCricket && isCricketPhase)
         {
             throw new InvalidOperationException("Innings phases are only valid for cricket fixtures.");
+        }
+
+        if (!isSetSport && isSetPhase)
+        {
+            throw new InvalidOperationException("Set phases are only valid for badminton and pickleball fixtures.");
         }
 
         Phase = phase;

@@ -9,6 +9,7 @@ public class SeriesConfiguration : IEntityTypeConfiguration<Series>
     public void Configure(EntityTypeBuilder<Series> builder)
     {
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.BracketRevision).IsConcurrencyToken();
 
         builder.Property(x => x.Name)
             .IsRequired()

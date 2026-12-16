@@ -237,6 +237,10 @@ public static class FixtureEndpoints
 
             return Results.ValidationProblem(errors);
         }
+        catch (MatchApi.Domain.Common.ConflictException ex)
+        {
+            return Results.Problem(ex.Message, statusCode: StatusCodes.Status409Conflict);
+        }
         catch (InvalidOperationException ex)
         {
             return Results.Problem(ex.Message, statusCode: StatusCodes.Status400BadRequest);

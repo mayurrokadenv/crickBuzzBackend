@@ -1,5 +1,7 @@
 using MatchApi.Application.Common.Interfaces;
 using MatchApi.Infrastructure.Persistence;
+using MatchApi.Domain.Common;
+using Microsoft.EntityFrameworkCore;
 
 namespace MatchApi.Infrastructure.Repositories;
 
@@ -12,8 +14,15 @@ public class UnitOfWork : IUnitOfWork
         _context = context;
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken)
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken)
     {
-        return _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            return await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("The data changed while you were saving. Reload and try again.");
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿using MatchApi.Application.Common.Interfaces;
+using MatchApi.Application.Common.Interfaces;
 using MatchApi.Domain.DTOs;
 using MediatR;
 
@@ -26,6 +26,7 @@ namespace MatchApi.Application.Features.Teams.Queries.GetTeams
                 Id = team.Id,
                 TeamName = team.Name,
                 SportId = team.SportId,
+                Format = team.Format,
                 Sport = new GetSportResponse() { 
                 Name = team.Sport.Name,
                 Description = team.Sport.Description

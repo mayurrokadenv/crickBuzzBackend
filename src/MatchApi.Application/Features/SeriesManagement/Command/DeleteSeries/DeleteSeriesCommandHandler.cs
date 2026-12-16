@@ -1,4 +1,4 @@
-﻿using MatchApi.Application.Common.Interfaces;
+using MatchApi.Application.Common.Interfaces;
 using MediatR;
 
 namespace MatchApi.Application.Features.SeriesManagement.Commands.DeleteSeries;
@@ -7,13 +7,16 @@ public class DeleteSeriesCommandHandler
     : IRequestHandler<DeleteSeriesCommand>
 {
     private readonly ISeriesRepository _seriesRepository;
+    private readonly IFixtureRepository _fixtureRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public DeleteSeriesCommandHandler(
         ISeriesRepository seriesRepository,
+        IFixtureRepository fixtureRepository,
         IUnitOfWork unitOfWork)
     {
         _seriesRepository = seriesRepository;
+        _fixtureRepository = fixtureRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -27,6 +30,9 @@ public class DeleteSeriesCommandHandler
 
         if (series is null)
             throw new InvalidOperationException("Series not found.");
+
+        foreach (var fixture in series.Fixtures.Where(fixture => fixture.BracketRound is not null).ToArray())
+            _fixtureRepository.Delete(fixture);
 
         _seriesRepository.Delete(series);
 

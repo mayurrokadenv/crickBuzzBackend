@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using MatchApi.Application.Common.Interfaces;
@@ -32,6 +32,9 @@ public class DeleteFixtureCommandHandler
         {
             throw new InvalidOperationException("Fixture not found.");
         }
+
+        if (fixture.BracketRound is not null)
+            throw new MatchApi.Domain.Common.ConflictException("Delete the series to remove its bracket fixtures.");
 
         _fixtureRepository.Delete(fixture);
 

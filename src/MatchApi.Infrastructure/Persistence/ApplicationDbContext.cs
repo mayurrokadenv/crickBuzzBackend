@@ -22,6 +22,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<BowlingFigure> BowlingFigures => Set<BowlingFigure>();
     public DbSet<Series> Series => Set<Series>();
     public DbSet<SeriesTeam> SeriesTeams => Set<SeriesTeam>();
+    public DbSet<RacquetMatch> RacquetMatches => Set<RacquetMatch>();
+    public DbSet<RacquetSet> RacquetSets => Set<RacquetSet>();
+    public DbSet<RacquetPlayerPoint> RacquetPlayerPoints => Set<RacquetPlayerPoint>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
